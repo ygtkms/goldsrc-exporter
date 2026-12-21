@@ -1,0 +1,15 @@
+[Unit]
+Description=Prometheus exporter for GoldSrc game servers
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/goldsrc-exporter --listen 127.0.0.1:9137 --target pub=127.0.0.1:27015 --rule amxmodx_version
+Restart=on-failure
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

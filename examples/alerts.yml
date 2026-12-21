@@ -1,0 +1,28 @@
+groups:
+  - name: goldsrc
+    rules:
+      - alert: GoldSrcServerDown
+        expr: goldsrc_up == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.server }} does not answer queries"
+          description: "The server has not answered A2S_INFO for 3 minutes. It may have crashed, hung on a map change or lost its network."
+
+      - alert: GoldSrcServerFull
+        expr: (goldsrc_players - goldsrc_bots) >= goldsrc_max_players
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "{{ $labels.server }} has been full for 10 minutes"
+
+      - alert: GoldSrcHighPing
+        expr: goldsrc_query_seconds > 0.25
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.server }} answers queries slowly ({{ $value | humanizeDuration }})"
+          description: "A slow query reply usually means the server process is overloaded or the network path is congested."

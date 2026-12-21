@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "goldsrc-exporter"
+description = "Prometheus exporter for Counter-Strike 1.6, Half-Life and other GoldSrc game servers: players, bots, map, ping and cvars over the A2S query protocol."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Yiğit Kumaş" }]
+keywords = ["prometheus", "exporter", "goldsrc", "counter-strike", "cs16", "hlds", "rehlds", "a2s",
+            "steam-query", "game-server", "monitoring", "grafana"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: No Input/Output (Daemon)",
+  "Intended Audience :: System Administrators",
+  "Programming Language :: Python :: 3",
+  "Topic :: Games/Entertainment :: First Person Shooters",
+  "Topic :: System :: Monitoring",
+]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://github.com/ygtkms/goldsrc-exporter"
+Issues = "https://github.com/ygtkms/goldsrc-exporter/issues"
+
+[project.scripts]
+goldsrc-exporter = "goldsrc_exporter.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "goldsrc_exporter.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
