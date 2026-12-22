@@ -1,0 +1,22 @@
+name: Live check
+
+# Queries real CS 1.6 servers found through the Steam master server.
+# Separate from CI because it depends on the internet and on servers we do not run.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python tools/live_check.py 8
