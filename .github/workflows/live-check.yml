@@ -4,6 +4,11 @@ name: Live check
 # Separate from CI because it depends on the internet and on servers we do not run.
 on:
   workflow_dispatch:
+    inputs:
+      targets:
+        description: "Space separated host:port list (empty: take servers from the Steam master list)"
+        required: false
+        default: ""
   schedule:
     - cron: "23 4 * * 1"
 
@@ -19,4 +24,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: python tools/live_check.py 8
+      - run: python tools/live_check.py 8 $TARGETS
+        env:
+          TARGETS: ${{ inputs.targets }}

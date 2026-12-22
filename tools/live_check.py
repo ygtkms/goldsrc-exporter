@@ -16,16 +16,25 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from goldsrc_exporter.a2s import Client, QueryError  # noqa: E402
 
-MASTER = ("hl2master.steampowered.com", 27011)
+# Valve has run the master list under a few names over the years; try each one
+MASTERS = [("hl1master.steampowered.com", 27011), ("hl2master.steampowered.com", 27011)]
 
 
 def master_list(app_filter: str = r"\appid\10\dedicated\1", limit: int = 200) -> list[tuple[str, int]]:
     """Ask the Steam master server for game servers (one page is enough here)."""
     req = b"1\xff0.0.0.0:0\x00" + app_filter.encode() + b"\x00"
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-        sock.settimeout(5)
-        sock.sendto(req, MASTER)
-        data, _ = sock.recvfrom(65535)
+    data, errors = b"", []
+    for master in MASTERS:
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                sock.settimeout(5)
+                sock.sendto(req, master)
+                data, _ = sock.recvfrom(65535)
+                break
+        except OSError as exc:
+            errors.append(f"{master[0]}: {exc}")
+    if not data:
+        raise RuntimeError("no master server answered: " + "; ".join(errors))
     if not data.startswith(b"\xff\xff\xff\xff\x66\x0a"):
         raise RuntimeError("unexpected master server reply")
     out = []
@@ -40,9 +49,14 @@ def master_list(app_filter: str = r"\appid\10\dedicated\1", limit: int = 200) ->
 
 
 def main() -> int:
-    want = int(sys.argv[1]) if len(sys.argv) > 1 else 5
-    servers = master_list()
-    print(f"master server listed {len(servers)} servers")
+    """python tools/live_check.py [how_many] [host:port ...]; with addresses, the master list is skipped."""
+    args = sys.argv[1:]
+    want = int(args.pop(0)) if args and args[0].isdigit() else 5
+    if args:
+        servers = [(a.rsplit(":", 1)[0], int(a.rsplit(":", 1)[1])) for a in args]
+    else:
+        servers = master_list()
+        print(f"master server listed {len(servers)} servers")
     ok = goldsrc = 0
     for ip, port in servers:
         try:
