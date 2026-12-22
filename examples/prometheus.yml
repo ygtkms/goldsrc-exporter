@@ -1,0 +1,24 @@
+# Two ways to scrape goldsrc-exporter.
+
+scrape_configs:
+  # 1) Fixed list: start the exporter with --target for each server.
+  - job_name: goldsrc
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["localhost:9137"]
+
+  # 2) Multi-target: one exporter, servers listed here (like blackbox_exporter).
+  - job_name: goldsrc-probe
+    scrape_interval: 30s
+    metrics_path: /probe
+    static_configs:
+      - targets:
+          - 203.0.113.10:27015
+          - 203.0.113.10:27016
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: localhost:9137
