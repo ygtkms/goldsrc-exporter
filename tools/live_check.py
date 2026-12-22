@@ -1,0 +1,64 @@
+"""Query real Counter-Strike 1.6 servers found through Valve's master server.
+
+Not part of the unit tests: it needs the internet and real servers change all the
+time. The "Live check" workflow runs it by hand and once a week so that protocol
+changes on the Valve side show up early.
+
+Usage: python tools/live_check.py [how_many]
+"""
+from __future__ import annotations
+
+import socket
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from goldsrc_exporter.a2s import Client, QueryError  # noqa: E402
+
+MASTER = ("hl2master.steampowered.com", 27011)
+
+
+def master_list(app_filter: str = r"\appid\10\dedicated\1", limit: int = 200) -> list[tuple[str, int]]:
+    """Ask the Steam master server for game servers (one page is enough here)."""
+    req = b"1\xff0.0.0.0:0\x00" + app_filter.encode() + b"\x00"
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.settimeout(5)
+        sock.sendto(req, MASTER)
+        data, _ = sock.recvfrom(65535)
+    if not data.startswith(b"\xff\xff\xff\xff\x66\x0a"):
+        raise RuntimeError("unexpected master server reply")
+    out = []
+    for i in range(6, len(data) - 5, 6):
+        ip = socket.inet_ntoa(data[i:i + 4])
+        port = struct.unpack(">H", data[i + 4:i + 6])[0]
+        if ip != "0.0.0.0":
+            out.append((ip, port))
+        if len(out) >= limit:
+            break
+    return out
+
+
+def main() -> int:
+    want = int(sys.argv[1]) if len(sys.argv) > 1 else 5
+    servers = master_list()
+    print(f"master server listed {len(servers)} servers")
+    ok = goldsrc = 0
+    for ip, port in servers:
+        try:
+            r = Client(ip, port, timeout=1.5).query(players=True, rules=True)
+        except (OSError, QueryError):
+            continue
+        ok += 1
+        goldsrc += r.info.goldsrc_reply
+        print(f"{ip}:{port}  {r.info.game!r} map={r.info.map} {r.info.players}/{r.info.max_players} "
+              f"bots={r.info.bots} listed_players={len(r.players)} rules={len(r.rules)} "
+              f"version={r.info.version!r} ping={r.ping * 1000:.0f}ms")
+        if ok >= want:
+            break
+    print(f"{ok} servers answered fully ({goldsrc} sent the old GoldSrc info reply)")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
