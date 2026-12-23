@@ -99,6 +99,8 @@ PYTHONPATH=tests python -m unittest discover -s tests
 
 The tests start a fake GoldSrc server on localhost that sends challenges, double info replies and split packets, so no real game server is needed.
 
+To try it against real servers, run `python tools/live_check.py 5 host:port host:port`. The "Live check" workflow does the same from GitHub Actions: start it by hand with a list of servers, or set a `LIVE_TARGETS` repository variable (space separated `host:port`) for the weekly run. Without either it skips, because Valve's old UDP master server list no longer answers.
+
 ## License
 
 MIT
