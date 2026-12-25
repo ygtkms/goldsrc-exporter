@@ -26,4 +26,5 @@ jobs:
           python-version: "3.13"
       - run: python tools/live_check.py 8 $TARGETS
         env:
-          TARGETS: ${{ inputs.targets }}
+          # a manual run can name servers; the weekly run uses the LIVE_TARGETS repository variable
+          TARGETS: ${{ inputs.targets || vars.LIVE_TARGETS }}

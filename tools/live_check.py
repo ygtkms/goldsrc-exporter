@@ -4,7 +4,10 @@ Not part of the unit tests: it needs the internet and real servers change all th
 time. The "Live check" workflow runs it by hand and once a week so that protocol
 changes on the Valve side show up early.
 
-Usage: python tools/live_check.py [how_many]
+Usage: python tools/live_check.py [how_many] [host:port ...]
+
+Without addresses it asks the Steam master server for servers; if that cannot be
+reached it prints a notice and exits 0, because a missing list is not a bug here.
 """
 from __future__ import annotations
 
@@ -55,7 +58,14 @@ def main() -> int:
     if args:
         servers = [(a.rsplit(":", 1)[0], int(a.rsplit(":", 1)[1])) for a in args]
     else:
-        servers = master_list()
+        try:
+            servers = master_list()
+        except RuntimeError as exc:
+            # Valve's old UDP master names stopped resolving in 2026. Without a server list there is
+            # nothing to test, which says nothing about the exporter, so skip instead of failing.
+            print(f"::notice::skipped, no servers to query ({exc}). "
+                  "Set the LIVE_TARGETS repository variable or pass host:port arguments.")
+            return 0
         print(f"master server listed {len(servers)} servers")
     ok = goldsrc = 0
     for ip, port in servers:
