@@ -86,6 +86,10 @@ Real players are `goldsrc_players - goldsrc_bots`. Per-player metrics create one
 
 [examples/alerts.yml](examples/alerts.yml) has three rules: server not answering for 3 minutes, server full for 10 minutes, and slow query replies.
 
+## Grafana
+
+[examples/grafana-dashboard.json](examples/grafana-dashboard.json) is a dashboard you can import as is (Dashboards → New → Import). It asks which Prometheus to use and has a server picker at the top. It shows whether each server answers, real players against slots, bots, query time, and a table with the name, map and version of every server.
+
 ## Running as a service
 
 [examples/goldsrc-exporter.service](examples/goldsrc-exporter.service) is a systemd unit that runs the exporter as an unprivileged dynamic user.
