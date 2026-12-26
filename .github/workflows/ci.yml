@@ -42,3 +42,18 @@ jobs:
           sleep 2
           curl -fsS http://127.0.0.1:9137/metrics | tee metrics.txt
           grep 'goldsrc_up{server="127.0.0.1:27999"} 0' metrics.txt
+
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the example Prometheus config and alert rules
+        run: |
+          docker run --rm -v "$PWD/examples:/examples:ro" --entrypoint promtool prom/prometheus:v3.5.0 \
+            check config --syntax-only /examples/prometheus.yml
+          docker run --rm -v "$PWD/examples:/examples:ro" --entrypoint promtool prom/prometheus:v3.5.0 \
+            check rules /examples/alerts.yml
+      - name: Alert rule unit tests
+        run: |
+          docker run --rm -v "$PWD/examples:/examples:ro" -w /examples --entrypoint promtool prom/prometheus:v3.5.0 \
+            test rules alerts_test.yml

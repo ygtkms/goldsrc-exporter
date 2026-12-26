@@ -86,6 +86,8 @@ Real players are `goldsrc_players - goldsrc_bots`. Per-player metrics create one
 
 [examples/alerts.yml](examples/alerts.yml) has three rules: server not answering for 3 minutes, server full for 10 minutes, and slow query replies.
 
+[examples/alerts_test.yml](examples/alerts_test.yml) tests them with `promtool test rules examples/alerts_test.yml`. CI runs those tests on every pull request, so a change to a rule that stops it from firing fails the build. A server counts as full when real players take every slot; bots don't count, because most servers kick a bot to let a player in.
+
 ## Grafana
 
 [examples/grafana-dashboard.json](examples/grafana-dashboard.json) is a dashboard you can import as is (Dashboards → New → Import). It asks which Prometheus to use and has a server picker at the top. It shows whether each server answers, real players against slots, bots, query time, and a table with the name, map and version of every server.

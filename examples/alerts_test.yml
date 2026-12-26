@@ -1,0 +1,77 @@
+# Unit tests for alerts.yml. Run with:
+#   promtool test rules examples/alerts_test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 30s
+
+tests:
+  # A server that stops answering for 3 minutes raises GoldSrcServerDown.
+  - interval: 30s
+    input_series:
+      - series: 'goldsrc_up{server="pub"}'
+        values: '1 1 0 0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: GoldSrcServerDown
+        exp_alerts: []
+      - eval_time: 4m30s
+        alertname: GoldSrcServerDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              server: pub
+            exp_annotations:
+              summary: "pub does not answer queries"
+              description: "The server has not answered A2S_INFO for 3 minutes. It may have crashed, hung on a map change or lost its network."
+
+  # One missed scrape is not enough.
+  - interval: 30s
+    input_series:
+      - series: 'goldsrc_up{server="pub"}'
+        values: '1 1 0 1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: GoldSrcServerDown
+        exp_alerts: []
+
+  # Full means real players fill every slot; bots do not count.
+  - interval: 1m
+    input_series:
+      - series: 'goldsrc_players{server="pub"}'
+        values: '32x15'
+      - series: 'goldsrc_bots{server="pub"}'
+        values: '0x15'
+      - series: 'goldsrc_max_players{server="pub"}'
+        values: '32x15'
+      - series: 'goldsrc_players{server="war"}'
+        values: '32x15'
+      - series: 'goldsrc_bots{server="war"}'
+        values: '4x15'
+      - series: 'goldsrc_max_players{server="war"}'
+        values: '32x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: GoldSrcServerFull
+        exp_alerts:
+          - exp_labels:
+              severity: info
+              server: pub
+            exp_annotations:
+              summary: "pub has been full for 10 minutes"
+
+  # Slow replies for 5 minutes raise GoldSrcHighPing.
+  - interval: 1m
+    input_series:
+      - series: 'goldsrc_query_seconds{server="pub"}'
+        values: '0.4x10'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: GoldSrcHighPing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              server: pub
+            exp_annotations:
+              summary: "pub answers queries slowly (400ms)"
+              description: "A slow query reply usually means the server process is overloaded or the network path is congested."
