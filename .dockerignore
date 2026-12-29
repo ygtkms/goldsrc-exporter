@@ -1,0 +1,8 @@
+.git
+.github
+.ruff_cache
+**/__pycache__
+docs
+examples
+tests
+tools

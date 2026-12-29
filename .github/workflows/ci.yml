@@ -42,3 +42,25 @@ jobs:
           sleep 2
           curl -fsS http://127.0.0.1:9137/metrics | tee metrics.txt
           grep 'goldsrc_up{server="127.0.0.1:27999"} 0' metrics.txt
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t goldsrc-exporter:ci .
+      - name: Container serves metrics as a non-root user
+        run: |
+          docker run -d --name gse -p 127.0.0.1:9137:9137 goldsrc-exporter:ci --target 127.0.0.1:27999 --timeout 0.5
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:9137/metrics > metrics.txt && break; sleep 1; done
+          cat metrics.txt
+          grep 'goldsrc_up{server="127.0.0.1:27999"} 0' metrics.txt
+          grep '^goldsrc_exporter_build_info' metrics.txt
+          test "$(docker exec gse id -u)" != 0
+          docker exec gse sh -c 'test ! -e /src && test ! -e /wheels'
+      - name: Health check turns healthy
+        run: |
+          for i in $(seq 1 20); do
+            s=$(docker inspect -f '{{.State.Health.Status}}' gse); echo "$s"
+            [ "$s" = healthy ] && exit 0; sleep 3
+          done
+          exit 1
