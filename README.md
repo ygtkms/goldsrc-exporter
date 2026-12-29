@@ -31,6 +31,8 @@ docker build -t goldsrc-exporter https://github.com/ygtkms/goldsrc-exporter.git
 docker run -p 9137:9137 goldsrc-exporter --target pub=203.0.113.10:27015
 ```
 
+The image runs as `nobody` and holds only the installed package. Its health check calls the exporter on port 9137 inside the container, so keep that port if you change `--listen`.
+
 ## Quick check
 
 Before setting up Prometheus, see what a server reports:
